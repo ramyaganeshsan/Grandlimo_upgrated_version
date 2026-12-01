@@ -11364,11 +11364,22 @@ public function action_gift_card_logs()
 
         if(isset($_SESSION['download_set'])) {
             if($corporate != "") {
-                $response = $this->manage_model->getCorporateTrips($startDate, $endDate, $corporate, 0, 4000);
+                /* Export dropdown is 1-20000, but fetch was hardcoded to 4000. */
+                $export_range = explode('-', $_SESSION['download_set']);
+                $export_start = (isset($export_range[0]) && (int)$export_range[0] > 0) ? (int)$export_range[0] : 1;
+                $export_end = (isset($export_range[1]) && (int)$export_range[1] > 0) ? (int)$export_range[1] : 20000;
+                $type = isset($export_range[2]) ? $export_range[2] : 1;
+                if ($export_end < $export_start) {
+                    $export_end = $export_start;
+                }
+                $export_offset = $export_start - 1;
+                $export_limit = $export_end - $export_start + 1;
+                if ($export_limit > 20000) {
+                    $export_limit = 20000;
+                }
+                @set_time_limit(0);
+                $response = $this->manage_model->getCorporateTrips($startDate, $endDate, $corporate, $export_offset, $export_limit);
                 $corporateName = $this->manage_model->getCorporateName($corporate);
-
-                $vars=explode('-',$_SESSION['download_set']);
-                $start=$vars['0']-1;$end=$vars['1']-1;$type=$vars['2'];
                 $this->session->delete('download_set');
 
                 $table = '<table border="0" cellpadding="1" cellspacing="0"><tbody><tr><td width="100%" style="text-align:left;"><b>'.__('corporate_trips').'</b></td></tr><tr><td class="head_border" style="text-align:left;"><b>Generated Date : '.date("F j, Y").'</b></td></tr><tr><td class="head_border" style="text-align:left;"><b>Start Date : '.$startDate.'</b></td></tr><tr><td class="head_border" style="text-align:left;"><b>End Date : '.$endDate.'</b></td></tr><tr><td class="head_border" style="text-align:left;"><b>Corporate Name : '.$corporateName.'</b></td></tr></tbody></table>';
@@ -11389,7 +11400,7 @@ public function action_gift_card_logs()
                 $tableBodyStart = '<tbody>';
 
                 $tableBodyContent = "";
-                $sno = 0;
+                $sno = $export_offset;
                 foreach ($response as $key => $value) {
 
                     $value['paid_status'] = isset($value['paid_status']) ? $value['paid_status'] : 0;
@@ -11451,7 +11462,7 @@ public function action_gift_card_logs()
 
         $this->page_title          = __('corporate_trips');
         $this->selected_page_title = __('corporate_trips');
-        $view = View::factory('admin/corporate_trips')->bind('title', $title)->bind('pag_data', $pag_data)->bind('srch', $_GET)->bind('Offset', $offset)->bind('corporateTrips',$corporateTrips)->bind('corporateGroups', $corporateGroups);
+        $view = View::factory('admin/corporate_trips')->bind('title', $title)->bind('pag_data', $pag_data)->bind('srch', $_GET)->bind('Offset', $offset)->bind('corporateTrips',$corporateTrips)->bind('corporateGroups', $corporateGroups)->bind('corporateTripCount', $corporateTripCount);
         $this->template->title      = SITENAME . ' ' . __('corporate_trips');
         $this->template->page_title = __('corporate_trips');
         $this->template->content    = $view;

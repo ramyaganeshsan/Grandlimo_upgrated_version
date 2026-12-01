@@ -72,7 +72,7 @@
                     <div style="width:auto; float:right; margin: -5px 3px;">
                         <?php  
                             if($total_corporate_trips > 0) { 
-                                $export_table_count = $total_corporate_trips;
+                                $export_table_count = (isset($corporateTripCount) && (int)$corporateTripCount > 0) ? (int)$corporateTripCount : $total_corporate_trips;
                                 include_once(APPPATH.'views/admin/export_menu.php'); 
                             }
                         ?>
