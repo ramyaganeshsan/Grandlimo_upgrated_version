@@ -106,9 +106,23 @@ exports.createCustomer = async (passengerDetails) => {
     //   countryCode = "+91";
     // }
 
+    let firstName = passengerDetails.name;
+    if (!firstName || String(firstName).trim() === "") {
+      firstName = "Grandlimo";
+    } else {
+      firstName = String(firstName).trim();
+    }
+
+    let lastName = passengerDetails.lastname;
+    if (!lastName || String(lastName).trim() === "") {
+      lastName = "appleuser";
+    } else {
+      lastName = String(lastName).trim();
+    }
+
     let customerDetails = {
-      first_name: passengerDetails.name,
-      last_name: passengerDetails.lastname,
+      first_name: firstName,
+      last_name: lastName,
       middle_name: "",
       currency: global.settings.site_currency,
       email: passengerDetails.email,
