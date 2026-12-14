@@ -15035,13 +15035,11 @@ public function gift_card_logs($keyword = "", $status = "",$recharge_type="",$st
 
 	public function blockPassengerAndFreePhone($passenger_id, $current_phone)
 	{
-		$blocked_phone = (string)$current_phone . '_PB';
 		$result = $this->mongo_db->update(
 			MDB_PASSENGERS,
 			['_id' => (int)$passenger_id],
 			['$set' => [
-				'user_status' => 'PB',
-				'phone' => $blocked_phone
+				'user_status' => 'PB'
 			]],
 			['upsert' => false]
 		);
