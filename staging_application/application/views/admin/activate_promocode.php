@@ -20,19 +20,10 @@ if (!isset($corporateGroups) || !is_array($corporateGroups)) {
 	<div class="cont_container mt15 mt10">
 		<div class="content_middle">
 		<form method="POST" class="form" name="frmusers" id="frmusers" action="<?php echo URL_BASE;?>manage/activate_promocode">
+<input type="hidden" name="mail_type" value="1" />
+<input type="hidden" name="limit" value="100" />
+<input type="hidden" name="maximum_allowed_limit" value="0" />
 <table border="0" cellpadding="5" cellspacing="0" width="100%">
-           <tr>
-           <td valign="top" width="20%"><label><?php echo __('usertype_label'); ?></label><span class="star">*</span></td>
-			   <td>
-				   <div class="new_input_field">
-					 <select name="mail_type_display" id="mail_type" style="width:200px;" class="required" disabled="disabled">
-                                             <option selected="selected" value="1"><?php echo __('all_label'); ?></option>
-									</select>
-					 <input type="hidden" name="mail_type" value="1" />
-				   </div>
-				</td>
-		  </tr>
-
 		  <tr>
 			<td valign="top" width="20%"><label><?php echo __('coupon_packages'); ?></label><span class="star">*</span></td>
 			   <td>
@@ -90,16 +81,6 @@ if (!isset($corporateGroups) || !is_array($corporateGroups)) {
 
 
            <tr>
-           <td valign="top" width="20%"><label><?php echo __('limit'); ?></label><span class="star">*</span></td>
-			   <td>
-			   <div class="new_input_field">
-		   	  <input type="text" class="required onlynumbers" title="" name="limit_display" id="limit" min="1" value="100" maxlength="5" disabled="disabled" />
-			  <input type="hidden" name="limit" value="100" />
-		   </div>
-           </td>
-           </tr>
-
-           <tr>
            		<td valign="top" width="20%"><label><?php echo __('total_airport_trips'); ?></label><span class="star">*</span></td>
 			   <td>
 			   	<div class="new_input_field">
@@ -141,19 +122,6 @@ if (!isset($corporateGroups) || !is_array($corporateGroups)) {
 	              </label>
 	           </td>
            </tr>
-           <tr>
-           		<td valign="top" width="20%">
-           			<label><?php echo __('maximum_allowed_limit'); ?></label>
-           			<span class="star">*</span></td>
-			   	<td>
-				   	<div class="new_input_field">
-				   		<input disabled="disabled" type="text" class="required onlynumbers" title="" name="maximum_allowed_limit_display" id="maximum_allowed_limit" min="0" value="0" maxlength="5"  />
-						<input type="hidden" name="maximum_allowed_limit" value="0" />
-				      	<br /><span style="color: red;" id="user_limit_error"></span>
-				   	</div>
-           		</td>
-           </tr>
-
            <tr>
            		<td valign="top" width="20%">
            			<label><?php echo __('corporate_group'); ?></label>
@@ -209,20 +177,8 @@ $('#corporate_promocode').change(function () {
 });
 
 $("#send_promocode").click(function (event) {
-	$("#user_limit_error").html("");
 	$("#corporate_group_error").html("");
-	var applyStatus = $('#apply_user_limit').is(':checked');
-	var userLimit = $("#maximum_allowed_limit").val();
-	var promoLimit = $("#limit").val();
 	var submitStatus = true;
-
-	if(applyStatus && userLimit != "" && promoLimit != "") {
-		if(Number(promoLimit) < Number(userLimit)) {
-			submitStatus = false;
-			$("#user_limit_error").html("User limit must be less then or equal to promocode limit");
-		}
-	}
-
 	var corporatePromocode = $("#corporate_promocode").is(":checked");
 	var corporateGroup = $("#corporate_group").val();
 	if(corporatePromocode && corporateGroup == "") {
