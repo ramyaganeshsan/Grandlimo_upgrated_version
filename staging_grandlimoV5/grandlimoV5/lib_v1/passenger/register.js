@@ -63,6 +63,29 @@ exports.passenger_account_registration_step1 = function (q, req) {
     if (is_email_login == 1) {
       apimodel.passenger_phone_exists(q, phone).then(function (phone_exists) {
         if (phone_exists == 0) {
+          // If email is empty, only generate OTP and return. Do not generate Tap customer Id.
+          if (!email || String(email).trim() === "") {
+            var otp = randomstring.generate({
+              length: 4,
+              charset: "numeric",
+            });
+            var replace_array = {
+              sitename: global.settings.app_name,
+              otp: otp,
+            };
+            var sms_type = device_type == 1 ? 13 : 23;
+            common
+              .send_sms(q, phone, sms_type, replace_array, country_code)
+              .then(function (checkresults) {});
+            message.message = req.__("verification_code_sent");
+            message.otp = otp;
+            message.status = 3;
+            deferred.resolve(message);
+            deferred.makeNodeResolver();
+            message = null;
+            return;
+          }
+
           apimodel
             .update_passenger_phone_by_email(q, email, phone)
             .then(function (update_result) {
