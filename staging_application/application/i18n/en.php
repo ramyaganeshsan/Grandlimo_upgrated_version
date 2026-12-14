@@ -3358,4 +3358,10 @@ provided by its licensed drivers who undergo rigorous training and screening to 
 "promocode_usage_report" => "Promocode usage report",
 /* July 19 2023 */
 "canceled_at" => "Canceled At",
+/* Admin dispatcher access */
+"admin_dispatcher_access" => "Admin dispatcher access",
+"activate_promocode" => "Activate promocode",
+"update_new_number" => "Update new number",
+"delete_user_card" => "Delete user's card",
+"admin_dispatcher_page_pending" => "This page is ready. Form work will be added next.",
 ]; 

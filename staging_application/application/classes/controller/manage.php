@@ -11778,6 +11778,45 @@ public function action_gift_card_logs()
 
     }
 
+    public function action_activate_promocode()
+    {
+        if ($this->usertype != 'A') {
+            $this->request->redirect("admin/dashboard");
+        }
+        $this->page_title          = __('activate_promocode');
+        $this->selected_page_title = __('activate_promocode');
+        $view                       = View::factory('admin/activate_promocode');
+        $this->template->title      = SITENAME . " | " . __('activate_promocode');
+        $this->template->page_title = __('activate_promocode');
+        $this->template->content    = $view;
+    }
+
+    public function action_update_new_number()
+    {
+        if ($this->usertype != 'A') {
+            $this->request->redirect("admin/dashboard");
+        }
+        $this->page_title          = __('update_new_number');
+        $this->selected_page_title = __('update_new_number');
+        $view                       = View::factory('admin/update_new_number');
+        $this->template->title      = SITENAME . " | " . __('update_new_number');
+        $this->template->page_title = __('update_new_number');
+        $this->template->content    = $view;
+    }
+
+    public function action_delete_user_card()
+    {
+        if ($this->usertype != 'A') {
+            $this->request->redirect("admin/dashboard");
+        }
+        $this->page_title          = __('delete_user_card');
+        $this->selected_page_title = __('delete_user_card');
+        $view                       = View::factory('admin/delete_user_card');
+        $this->template->title      = SITENAME . " | " . __('delete_user_card');
+        $this->template->page_title = __('delete_user_card');
+        $this->template->content    = $view;
+    }
+
     public function action_promotion_push_notification() {
 
         $count = $this->manage_model->getPromotionalPushNotificationCount();
