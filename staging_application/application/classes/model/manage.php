@@ -14987,5 +14987,71 @@ public function gift_card_logs($keyword = "", $status = "",$recharge_type="",$st
 		$result = $this->mongo_db->find("promotional_push_notifications")->sort(['_id'=>1])->skip($offset)->limit($val);	
 		return (!empty($result))?iterator_to_array($result):[];
 	}
+
+	public function findPassengerByPhone($phone)
+	{
+		$phone = trim((string)$phone);
+		if ($phone === '') {
+			return [];
+		}
+		$or = [['phone' => $phone]];
+		if (ctype_digit($phone)) {
+			$or[] = ['phone' => (int)$phone];
+			$or[] = ['phone' => (string)((int)$phone)];
+		}
+		$result = $this->mongo_db->find_one(MDB_PASSENGERS, ['$or' => $or], ['_id', 'phone', 'name', 'user_status']);
+		return (!empty($result)) ? $result : [];
+	}
+
+	public function passengerHasTripLogs($passenger_id)
+	{
+		$id = (int)$passenger_id;
+		$match = [
+			'$or' => [
+				['passengers_id' => $id],
+				['passenger_id' => $id],
+			]
+		];
+		$live = $this->mongo_db->find(MDB_PASSENGERS_LOGS, $match, ['_id'])->limit(1);
+		$live_arr = iterator_to_array($live);
+		if (!empty($live_arr)) {
+			return true;
+		}
+		$done = $this->mongo_db->find(MDB_PASSENGERSLOGS_COMPLETED, $match, ['_id'])->limit(1);
+		$done_arr = iterator_to_array($done);
+		return !empty($done_arr);
+	}
+
+	public function updatePassengerPhoneById($passenger_id, $phone)
+	{
+		$result = $this->mongo_db->update(
+			MDB_PASSENGERS,
+			['_id' => (int)$passenger_id],
+			['$set' => ['phone' => (string)$phone]],
+			['upsert' => false]
+		);
+		return (empty($result['err'])) ? 1 : 0;
+	}
+
+	public function blockPassengerAndFreePhone($passenger_id, $current_phone)
+	{
+		$blocked_phone = (string)$current_phone . '_PB';
+		$result = $this->mongo_db->update(
+			MDB_PASSENGERS,
+			['_id' => (int)$passenger_id],
+			['$set' => [
+				'user_status' => 'PB',
+				'phone' => $blocked_phone
+			]],
+			['upsert' => false]
+		);
+		return (empty($result['err'])) ? 1 : 0;
+	}
+
+	public function deletePassengerById($passenger_id)
+	{
+		$result = $this->mongo_db->remove(MDB_PASSENGERS, ['_id' => (int)$passenger_id]);
+		return (empty($result['err'])) ? 1 : 0;
+	}
 	
 }

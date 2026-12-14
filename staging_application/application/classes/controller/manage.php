@@ -11864,9 +11864,96 @@ public function action_gift_card_logs()
         if ($this->usertype != 'A') {
             $this->request->redirect("admin/dashboard");
         }
+
+        $old_number = isset($_POST['old_number']) ? trim($_POST['old_number']) : '';
+        $new_number = isset($_POST['new_number']) ? trim($_POST['new_number']) : '';
+        $old_number = preg_replace('/\s+/', '', $old_number);
+        $new_number = preg_replace('/\s+/', '', $new_number);
+        $step = '';
+        $info_message = '';
+        $new_passenger_id = isset($_POST['new_passenger_id']) ? (int)$_POST['new_passenger_id'] : 0;
+
+        if (isset($_POST['submit_update_number']) || isset($_POST['confirm_delete_new_account']) || isset($_POST['confirm_block_and_replace'])) {
+            if ($old_number == '' || $new_number == '') {
+                Message::error(__('old_and_new_number_required'));
+            } else if ($old_number == $new_number) {
+                Message::error(__('old_and_new_number_same'));
+            } else {
+                $old_passenger = $this->manage_model->findPassengerByPhone($old_number);
+                if (empty($old_passenger) || !isset($old_passenger['_id'])) {
+                    Message::error(__('old_number_not_found'));
+                } else {
+                    $old_id = (int)$old_passenger['_id'];
+                    $new_passenger = $this->manage_model->findPassengerByPhone($new_number);
+
+                    if (empty($new_passenger) || !isset($new_passenger['_id'])) {
+                        $updated = $this->manage_model->updatePassengerPhoneById($old_id, $new_number);
+                        if ($updated) {
+                            Message::success(__('phone_number_updated_success'));
+                            $old_number = '';
+                            $new_number = '';
+                        } else {
+                            Message::error(__('phone_number_update_failed'));
+                        }
+                    } else if ((int)$new_passenger['_id'] == $old_id) {
+                        Message::error(__('old_and_new_number_same'));
+                    } else if (isset($_POST['confirm_block_and_replace'])) {
+                        if ($new_passenger_id > 0 && $new_passenger_id != (int)$new_passenger['_id']) {
+                            Message::error(__('phone_number_update_failed'));
+                        } else {
+                            $blocked = $this->manage_model->blockPassengerAndFreePhone((int)$new_passenger['_id'], $new_number);
+                            if ($blocked) {
+                                $updated = $this->manage_model->updatePassengerPhoneById($old_id, $new_number);
+                                if ($updated) {
+                                    Message::success(__('blocked_and_phone_replaced_success'));
+                                    $old_number = '';
+                                    $new_number = '';
+                                } else {
+                                    Message::error(__('phone_number_update_failed'));
+                                }
+                            } else {
+                                Message::error(__('phone_number_update_failed'));
+                            }
+                        }
+                    } else if (isset($_POST['confirm_delete_new_account'])) {
+                        if ($new_passenger_id > 0 && $new_passenger_id != (int)$new_passenger['_id']) {
+                            Message::error(__('phone_number_update_failed'));
+                        } else if ($this->manage_model->passengerHasTripLogs((int)$new_passenger['_id'])) {
+                            $step = 'has_trips';
+                            $new_passenger_id = (int)$new_passenger['_id'];
+                            $info_message = str_replace('##NUMBER##', $new_number, __('unable_delete_account_has_trips'));
+                        } else {
+                            $deleted = $this->manage_model->deletePassengerById((int)$new_passenger['_id']);
+                            if ($deleted) {
+                                $updated = $this->manage_model->updatePassengerPhoneById($old_id, $new_number);
+                                if ($updated) {
+                                    Message::success(__('new_account_deleted_and_phone_updated'));
+                                    $old_number = '';
+                                    $new_number = '';
+                                } else {
+                                    Message::error(__('phone_number_update_failed'));
+                                }
+                            } else {
+                                Message::error(__('phone_number_update_failed'));
+                            }
+                        }
+                    } else {
+                        $step = 'exists';
+                        $new_passenger_id = (int)$new_passenger['_id'];
+                        $info_message = str_replace('##NUMBER##', $new_number, __('new_number_already_exists'));
+                    }
+                }
+            }
+        }
+
         $this->page_title          = __('update_new_number');
         $this->selected_page_title = __('update_new_number');
-        $view                       = View::factory('admin/update_new_number');
+        $view                       = View::factory('admin/update_new_number')
+            ->bind('old_number', $old_number)
+            ->bind('new_number', $new_number)
+            ->bind('step', $step)
+            ->bind('info_message', $info_message)
+            ->bind('new_passenger_id', $new_passenger_id);
         $this->template->title      = SITENAME . " | " . __('update_new_number');
         $this->template->page_title = __('update_new_number');
         $this->template->content    = $view;
