@@ -11783,9 +11783,74 @@ public function action_gift_card_logs()
         if ($this->usertype != 'A') {
             $this->request->redirect("admin/dashboard");
         }
+
+        if (isset($_POST['submit_activate_promocode'])) {
+            $company_id = $this->session->get('company_id');
+            $mail_type = 1;
+            $promo_code = isset($_POST['promo_code']) ? $_POST['promo_code'] : '';
+            $package = isset($_POST['package']) ? $_POST['package'] : '';
+            $fixed_fare_amt = isset($_POST['fixed_fare_amt']) ? $_POST['fixed_fare_amt'] : 1;
+            $start_date = isset($_POST['start_date']) ? $_POST['start_date'] : '';
+            $expire_date = isset($_POST['expire_date']) ? $_POST['expire_date'] : '';
+            $promo_limit = 100;
+            $promocode_exit = $this->manage_model->check_promo_exit($promo_code, $company_id);
+            $cid = isset($company_id) ? $company_id : 0;
+
+            $corporate_promocode = (isset($_POST['corporate_promocode']) && !empty($_POST['corporate_promocode'])) ? $_POST['corporate_promocode'] : 0;
+            $total_airport_trips = (isset($_POST['total_airport_trips']) && !empty($_POST['total_airport_trips'])) ? $_POST['total_airport_trips'] : 0;
+            $register_promocode = (isset($_POST['register_promocode']) && !empty($_POST['register_promocode'])) ? $_POST['register_promocode'] : 0;
+            $skipCard = (isset($_POST['skipCard']) && !empty($_POST['skipCard'])) ? $_POST['skipCard'] : 0;
+            $apply_user_limit = (isset($_POST['apply_user_limit']) && !empty($_POST['apply_user_limit'])) ? $_POST['apply_user_limit'] : 0;
+            $maximum_allowed_limit = 0;
+            $corporateGroup = (isset($_POST['corporate_group']) && !empty($_POST['corporate_group'])) ? $_POST['corporate_group'] : "";
+
+            if ($promocode_exit == 0) {
+                $currenttime = $this->commonmodel->getcompany_all_currenttimestamp(COMPANY_CID);
+                $ins_array = [
+                    "company_id" => $cid,
+                    "promocode" => $promo_code,
+                    "package" => $package,
+                    "fixed_fare_amt" => (int)$fixed_fare_amt,
+                    "promo_type" => $mail_type,
+                    "start_date" => $start_date,
+                    "expire_date" => $expire_date,
+                    "promo_limit" => $promo_limit,
+                    "createdate" => $currenttime,
+                    "corporate_promocode" => $corporate_promocode,
+                    "total_airport_trips" => $total_airport_trips,
+                    "register_promocode" => $register_promocode,
+                    "apply_user_limit" => $apply_user_limit,
+                    "maximum_allowed_limit" => $maximum_allowed_limit,
+                    "corporate_group" => $corporateGroup,
+                    "skipCard" => $skipCard
+                ];
+                $this->add_model->insert_promocode($ins_array);
+                Message::success(__('promo_success'));
+                $this->request->redirect("manage/promocode");
+                die();
+            } else {
+                Message::success(__('promo_already'));
+                $this->request->redirect("manage/activate_promocode");
+            }
+        }
+
+        $avail_package = $this->manage_model->avail_package();
+        if (!is_array($avail_package)) {
+            $avail_package = [];
+        }
+        $corporateModal = Model::factory('corporate');
+        $corporateGroups = $corporateModal->get_all_corporate_groups();
+        if (!is_array($corporateGroups)) {
+            $corporateGroups = [];
+        }
+        $company_id = $this->company_id;
+
         $this->page_title          = __('activate_promocode');
         $this->selected_page_title = __('activate_promocode');
-        $view                       = View::factory('admin/activate_promocode');
+        $view                       = View::factory('admin/activate_promocode')
+            ->bind('avail_package', $avail_package)
+            ->bind('corporateGroups', $corporateGroups)
+            ->bind('company_id', $company_id);
         $this->template->title      = SITENAME . " | " . __('activate_promocode');
         $this->template->page_title = __('activate_promocode');
         $this->template->content    = $view;
