@@ -11787,7 +11787,10 @@ public function action_gift_card_logs()
         if (isset($_POST['submit_activate_promocode'])) {
             $company_id = $this->session->get('company_id');
             $mail_type = 1;
-            $promo_code = isset($_POST['promo_code']) ? $_POST['promo_code'] : '';
+            $promo_code = isset($_POST['promo_code']) ? trim($_POST['promo_code']) : '';
+            if (strlen($promo_code) > 10) {
+                $promo_code = substr($promo_code, 0, 10);
+            }
             $package = isset($_POST['package']) ? $_POST['package'] : '';
             $fixed_fare_amt = isset($_POST['fixed_fare_amt']) ? $_POST['fixed_fare_amt'] : 1;
             $start_date = isset($_POST['start_date']) ? $_POST['start_date'] : '';

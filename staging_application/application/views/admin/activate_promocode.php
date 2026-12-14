@@ -54,7 +54,7 @@ if (!isset($corporateGroups) || !is_array($corporateGroups)) {
            <td valign="top" width="20%"><label><?php echo __('promocode'); ?></label><span class="star">*</span></td>
 			   <td>
 			   <div class="new_input_field">
-		   	  <input type="text" class="required" title="<?php echo __('enterthepromocode'); ?>" maxlength="6" name="promo_code" id="promo_code" onblur="checkpromocode(this.value)" value=""   />
+		   	  <input type="text" class="required" title="<?php echo __('enterthepromocode'); ?>" maxlength="10" name="promo_code" id="promo_code" onblur="checkpromocode(this.value)" value=""   />
 		      <br /><span id="unameavilable" class="validerror"> </span>
 		   </div>
            </td>
