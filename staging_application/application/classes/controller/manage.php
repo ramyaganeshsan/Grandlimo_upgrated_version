@@ -11869,12 +11869,36 @@ public function action_gift_card_logs()
         $new_number = isset($_POST['new_number']) ? trim($_POST['new_number']) : '';
         $old_number = preg_replace('/\s+/', '', $old_number);
         $new_number = preg_replace('/\s+/', '', $new_number);
+        $old_country_code = isset($_POST['old_country_code']) ? trim($_POST['old_country_code']) : '+965';
+        $new_country_code = isset($_POST['new_country_code']) ? trim($_POST['new_country_code']) : '+965';
+        if ($old_country_code === '') {
+            $old_country_code = '+965';
+        }
+        if ($new_country_code === '') {
+            $new_country_code = '+965';
+        }
+        if (strpos($old_country_code, '+') !== 0) {
+            $old_country_code = '+' . ltrim($old_country_code, '+');
+        }
+        if (strpos($new_country_code, '+') !== 0) {
+            $new_country_code = '+' . ltrim($new_country_code, '+');
+        }
         $step = '';
         $info_message = '';
         $new_passenger_id = isset($_POST['new_passenger_id']) ? (int)$_POST['new_passenger_id'] : 0;
 
         if (isset($_POST['submit_update_number']) || isset($_POST['confirm_delete_new_account']) || isset($_POST['confirm_block_and_replace'])) {
-            if ($old_number == '' || $new_number == '') {
+            $posted_password = isset($_POST['admin_access_password']) ? trim($_POST['admin_access_password']) : '';
+            $site_settings = $this->commonmodel->select_site_settings_old();
+            $admin_access_password = '';
+            if (isset($site_settings['passwordForAdminAccess'])) {
+                $admin_access_password = trim((string)$site_settings['passwordForAdminAccess']);
+            }
+            if ($admin_access_password === '') {
+                Message::error(__('admin_access_password_not_configured'));
+            } else if ($posted_password === '' || $posted_password !== $admin_access_password) {
+                Message::error(__('invalid_admin_access_password'));
+            } else if ($old_number == '' || $new_number == '') {
                 Message::error(__('old_and_new_number_required'));
             } else if ($old_number == $new_number) {
                 Message::error(__('old_and_new_number_same'));
@@ -11887,11 +11911,13 @@ public function action_gift_card_logs()
                     $new_passenger = $this->manage_model->findPassengerByPhone($new_number);
 
                     if (empty($new_passenger) || !isset($new_passenger['_id'])) {
-                        $updated = $this->manage_model->updatePassengerPhoneById($old_id, $new_number);
+                        $updated = $this->manage_model->updatePassengerPhoneById($old_id, $new_number, $new_country_code);
                         if ($updated) {
                             Message::success(__('phone_number_updated_success'));
                             $old_number = '';
                             $new_number = '';
+                            $old_country_code = '+965';
+                            $new_country_code = '+965';
                         } else {
                             Message::error(__('phone_number_update_failed'));
                         }
@@ -11903,11 +11929,13 @@ public function action_gift_card_logs()
                         } else {
                             $blocked = $this->manage_model->blockPassengerAndFreePhone((int)$new_passenger['_id'], $new_number);
                             if ($blocked) {
-                                $updated = $this->manage_model->updatePassengerPhoneById($old_id, $new_number);
+                                $updated = $this->manage_model->updatePassengerPhoneById($old_id, $new_number, $new_country_code);
                                 if ($updated) {
                                     Message::success(__('blocked_and_phone_replaced_success'));
                                     $old_number = '';
                                     $new_number = '';
+                                    $old_country_code = '+965';
+                                    $new_country_code = '+965';
                                 } else {
                                     Message::error(__('phone_number_update_failed'));
                                 }
@@ -11925,11 +11953,13 @@ public function action_gift_card_logs()
                         } else {
                             $deleted = $this->manage_model->deletePassengerById((int)$new_passenger['_id']);
                             if ($deleted) {
-                                $updated = $this->manage_model->updatePassengerPhoneById($old_id, $new_number);
+                                $updated = $this->manage_model->updatePassengerPhoneById($old_id, $new_number, $new_country_code);
                                 if ($updated) {
                                     Message::success(__('new_account_deleted_and_phone_updated'));
                                     $old_number = '';
                                     $new_number = '';
+                                    $old_country_code = '+965';
+                                    $new_country_code = '+965';
                                 } else {
                                     Message::error(__('phone_number_update_failed'));
                                 }
@@ -11951,6 +11981,8 @@ public function action_gift_card_logs()
         $view                       = View::factory('admin/update_new_number')
             ->bind('old_number', $old_number)
             ->bind('new_number', $new_number)
+            ->bind('old_country_code', $old_country_code)
+            ->bind('new_country_code', $new_country_code)
             ->bind('step', $step)
             ->bind('info_message', $info_message)
             ->bind('new_passenger_id', $new_passenger_id);

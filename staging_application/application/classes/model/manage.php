@@ -15022,12 +15022,16 @@ public function gift_card_logs($keyword = "", $status = "",$recharge_type="",$st
 		return !empty($done_arr);
 	}
 
-	public function updatePassengerPhoneById($passenger_id, $phone)
+	public function updatePassengerPhoneById($passenger_id, $phone, $country_code = '')
 	{
+		$set_array = ['phone' => (string)$phone];
+		if ($country_code !== '') {
+			$set_array['country_code'] = (string)$country_code;
+		}
 		$result = $this->mongo_db->update(
 			MDB_PASSENGERS,
 			['_id' => (int)$passenger_id],
-			['$set' => ['phone' => (string)$phone]],
+			['$set' => $set_array],
 			['upsert' => false]
 		);
 		return (empty($result['err'])) ? 1 : 0;
