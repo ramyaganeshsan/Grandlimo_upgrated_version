@@ -47,6 +47,7 @@ $manage_ratings = '';
 $admin_carrer = '';
 $manage_testimonial='';
 $manage_zone = '';
+$manage_admin_dispatcher = '';
 //03 Feb 2020
 $manage_surge_pricing = '';
 //03 Feb 2020
@@ -272,6 +273,10 @@ else if($action == 'careers' || $action == 'add_careers' || $action == 'edit_car
 else if(($action == 'manage' || $action == 'add' || $action == 'edit')  && $controller == 'corporategroup')
 {
 	$manage_corporate_group = 'active';
+}
+else if($action == 'activate_promocode' || $action == 'update_new_number' || $action == 'delete_user_card')
+{
+	$manage_admin_dispatcher = 'active';
 }
 else
 {
@@ -715,8 +720,17 @@ $search_url = isset($split_url[0])?$split_url[0]:'';
 								<?php }  ?>
 								<!-- Promo Code Management -->
 								
-								
-								
+								<!-- Admin dispatcher access -->
+								<?php if($_SESSION['user_type'] =='A' ) { ?>
+								<li class="<?php if($manage_admin_dispatcher) { echo $manage_admin_dispatcher; } ?>"><a href="#" title="" class="expand <?php if($manage_admin_dispatcher == 'active') { echo 'subOpened';} ?>" <?php if($manage_admin_dispatcher == 'active') { echo "id='current'"; } ?>><i class="icon-lock"></i><?php echo __('admin_dispatcher_access');?></a>
+									<ul class="inner_list">
+										<li><a href="<?php echo URL_BASE;?>manage/activate_promocode" class="lastmenu <?php if($url == '/manage/activate_promocode' || $action == 'activate_promocode') { echo 'current'; } ?>" title="<?php echo __('activate_promocode'); ?>"><?php echo __('activate_promocode'); ?></a></li>
+										<li><a href="<?php echo URL_BASE;?>manage/update_new_number" class="lastmenu <?php if($url == '/manage/update_new_number' || $action == 'update_new_number') { echo 'current'; } ?>" title="<?php echo __('update_new_number'); ?>"><?php echo __('update_new_number'); ?></a></li>
+										<li><a href="<?php echo URL_BASE;?>manage/delete_user_card" class="lastmenu <?php if($url == '/manage/delete_user_card' || $action == 'delete_user_card') { echo 'current'; } ?>" title="<?php echo __('delete_user_card'); ?>"><?php echo __('delete_user_card'); ?></a></li>
+									</ul>
+								</li>
+								<?php } ?>
+								<!-- Admin dispatcher access -->
 								
 								<!-- User management -->
 								<?php if($_SESSION['user_type'] =='A' )/*|| $_SESSION['user_type'] =='S' */ { ?>

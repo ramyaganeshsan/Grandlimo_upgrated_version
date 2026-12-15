@@ -14987,5 +14987,165 @@ public function gift_card_logs($keyword = "", $status = "",$recharge_type="",$st
 		$result = $this->mongo_db->find("promotional_push_notifications")->sort(['_id'=>1])->skip($offset)->limit($val);	
 		return (!empty($result))?iterator_to_array($result):[];
 	}
+
+	public function findPassengerByPhone($phone)
+	{
+		$phone = trim((string)$phone);
+		if ($phone === '') {
+			return [];
+		}
+		$or = [['phone' => $phone]];
+		if (ctype_digit($phone)) {
+			$or[] = ['phone' => (int)$phone];
+			$or[] = ['phone' => (string)((int)$phone)];
+		}
+		$result = $this->mongo_db->find_one(MDB_PASSENGERS, ['$or' => $or], ['_id', 'phone', 'name', 'user_status']);
+		return (!empty($result)) ? $result : [];
+	}
+
+	public function passengerHasTripLogs($passenger_id)
+	{
+		$id = (int)$passenger_id;
+		$match = [
+			'$or' => [
+				['passengers_id' => $id],
+				['passenger_id' => $id],
+			]
+		];
+		$live = $this->mongo_db->find(MDB_PASSENGERS_LOGS, $match, ['_id'])->limit(1);
+		$live_arr = iterator_to_array($live);
+		if (!empty($live_arr)) {
+			return true;
+		}
+		$done = $this->mongo_db->find(MDB_PASSENGERSLOGS_COMPLETED, $match, ['_id'])->limit(1);
+		$done_arr = iterator_to_array($done);
+		return !empty($done_arr);
+	}
+
+	public function updatePassengerPhoneById($passenger_id, $phone, $country_code = '')
+	{
+		$set_array = ['phone' => (string)$phone];
+		if ($country_code !== '') {
+			$set_array['country_code'] = (string)$country_code;
+		}
+		$result = $this->mongo_db->update(
+			MDB_PASSENGERS,
+			['_id' => (int)$passenger_id],
+			['$set' => $set_array],
+			['upsert' => false]
+		);
+		return (empty($result['err'])) ? 1 : 0;
+	}
+
+	public function blockPassengerAndFreePhone($passenger_id, $current_phone)
+	{
+		$result = $this->mongo_db->update(
+			MDB_PASSENGERS,
+			['_id' => (int)$passenger_id],
+			['$set' => [
+				'user_status' => 'PB'
+			]],
+			['upsert' => false]
+		);
+		return (empty($result['err'])) ? 1 : 0;
+	}
+
+	public function deletePassengerById($passenger_id)
+	{
+		$result = $this->mongo_db->remove(MDB_PASSENGERS, ['_id' => (int)$passenger_id]);
+		return (empty($result['err'])) ? 1 : 0;
+	}
+
+	public function generatePassengerCardToken($passenger_id, $passenger_name = '')
+	{
+		$secret = '06e484bd048beeda5117bf9a6d9cf734';
+		$payload = json_encode([
+			'passengerId' => (int)$passenger_id,
+			'name' => (string)$passenger_name
+		]);
+		$salt = openssl_random_pseudo_bytes(8);
+		$salted = '';
+		$dx = '';
+		while (strlen($salted) < 48) {
+			$dx = md5($dx . $secret . $salt, true);
+			$salted .= $dx;
+		}
+		$key = substr($salted, 0, 32);
+		$iv = substr($salted, 32, 16);
+		$encrypted = openssl_encrypt($payload, 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $iv);
+		$ciphertext = base64_encode('Salted__' . $salt . $encrypted);
+		$header = rtrim(strtr(base64_encode(json_encode(['alg' => 'HS256', 'typ' => 'JWT'])), '+/', '-_'), '=');
+		$body = rtrim(strtr(base64_encode($ciphertext), '+/', '-_'), '=');
+		$signature = rtrim(strtr(base64_encode(hash_hmac('sha256', $header . '.' . $body, $secret, true)), '+/', '-_'), '=');
+		return $header . '.' . $body . '.' . $signature;
+	}
+
+	public function callNodeCardApi($method, $path, $token, $body = null)
+	{
+		$url = rtrim(NODE_URL, '/') . $path;
+		$headers = [
+			'Authorization: ' . $token,
+			'Accept: application/json'
+		];
+		$ch = curl_init();
+		curl_setopt($ch, CURLOPT_URL, $url);
+		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+		curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+		curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+		if (strtoupper($method) === 'POST') {
+			$headers[] = 'Content-Type: application/json';
+			curl_setopt($ch, CURLOPT_POST, true);
+			curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body ? $body : []));
+		}
+		curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+		$response = curl_exec($ch);
+		$curl_error = curl_error($ch);
+		$http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+		curl_close($ch);
+		if ($response === false || $curl_error != '') {
+			return ['ok' => 0, 'error' => __('card_api_connect_failed'), 'data' => []];
+		}
+		$decoded = json_decode($response, true);
+		if (!is_array($decoded)) {
+			return ['ok' => 0, 'error' => __('card_api_connect_failed'), 'data' => [], 'http_code' => $http_code];
+		}
+		return ['ok' => 1, 'error' => '', 'data' => $decoded, 'http_code' => $http_code];
+	}
+
+	public function getPassengerTapCards($passenger_id, $passenger_name = '')
+	{
+		$token = $this->generatePassengerCardToken($passenger_id, $passenger_name);
+		$result = $this->callNodeCardApi('GET', '/cards/getMyCards?passenger_id=' . (int)$passenger_id . '&lang=en', $token);
+		if (empty($result['ok'])) {
+			return ['error' => $result['error'], 'cards' => []];
+		}
+		$data = $result['data'];
+		if (isset($data['status']) && (int)$data['status'] === 8) {
+			return ['error' => __('card_api_auth_failed'), 'cards' => []];
+		}
+		if (isset($data['status']) && (int)$data['status'] === 0) {
+			$message = isset($data['message']) && $data['message'] != '' ? $data['message'] : __('no_saved_card_found');
+			return ['error' => $message, 'cards' => []];
+		}
+		$cards = [];
+		if (isset($data['data']) && is_array($data['data'])) {
+			$cards = $data['data'];
+		}
+		return ['error' => '', 'cards' => $cards];
+	}
+
+	public function deletePassengerTapCard($passenger_id, $passenger_name, $card_id)
+	{
+		$token = $this->generatePassengerCardToken($passenger_id, $passenger_name);
+		$result = $this->callNodeCardApi('POST', '/cards/deleteMyCard?lang=en', $token, [
+			'passengerId' => (int)$passenger_id,
+			'cardId' => $card_id
+		]);
+		if (empty($result['ok'])) {
+			return 0;
+		}
+		$data = $result['data'];
+		return (isset($data['status']) && (int)$data['status'] === 1) ? 1 : 0;
+	}
 	
 }

@@ -11778,6 +11778,295 @@ public function action_gift_card_logs()
 
     }
 
+    public function action_activate_promocode()
+    {
+        if ($this->usertype != 'A') {
+            $this->request->redirect("admin/dashboard");
+        }
+
+        if (isset($_POST['submit_activate_promocode'])) {
+            $company_id = $this->session->get('company_id');
+            $mail_type = 1;
+            $promo_code = isset($_POST['promo_code']) ? trim($_POST['promo_code']) : '';
+            if (strlen($promo_code) > 10) {
+                $promo_code = substr($promo_code, 0, 10);
+            }
+            $package = isset($_POST['package']) ? $_POST['package'] : '';
+            $fixed_fare_amt = isset($_POST['fixed_fare_amt']) ? $_POST['fixed_fare_amt'] : 1;
+            $start_date = isset($_POST['start_date']) ? $_POST['start_date'] : '';
+            $expire_date = isset($_POST['expire_date']) ? $_POST['expire_date'] : '';
+            $promo_limit = 100;
+            $promocode_exit = $this->manage_model->check_promo_exit($promo_code, $company_id);
+            $cid = isset($company_id) ? $company_id : 0;
+
+            $corporate_promocode = (isset($_POST['corporate_promocode']) && !empty($_POST['corporate_promocode'])) ? $_POST['corporate_promocode'] : 0;
+            $total_airport_trips = (isset($_POST['total_airport_trips']) && !empty($_POST['total_airport_trips'])) ? $_POST['total_airport_trips'] : 0;
+            $register_promocode = (isset($_POST['register_promocode']) && !empty($_POST['register_promocode'])) ? $_POST['register_promocode'] : 0;
+            $skipCard = (isset($_POST['skipCard']) && !empty($_POST['skipCard'])) ? $_POST['skipCard'] : 0;
+            $apply_user_limit = (isset($_POST['apply_user_limit']) && !empty($_POST['apply_user_limit'])) ? $_POST['apply_user_limit'] : 0;
+            $maximum_allowed_limit = 0;
+            $corporateGroup = (isset($_POST['corporate_group']) && !empty($_POST['corporate_group'])) ? $_POST['corporate_group'] : "";
+
+            if ($promocode_exit == 0) {
+                $currenttime = $this->commonmodel->getcompany_all_currenttimestamp(COMPANY_CID);
+                $ins_array = [
+                    "company_id" => $cid,
+                    "promocode" => $promo_code,
+                    "package" => $package,
+                    "fixed_fare_amt" => (int)$fixed_fare_amt,
+                    "promo_type" => $mail_type,
+                    "start_date" => $start_date,
+                    "expire_date" => $expire_date,
+                    "promo_limit" => $promo_limit,
+                    "createdate" => $currenttime,
+                    "corporate_promocode" => $corporate_promocode,
+                    "total_airport_trips" => $total_airport_trips,
+                    "register_promocode" => $register_promocode,
+                    "apply_user_limit" => $apply_user_limit,
+                    "maximum_allowed_limit" => $maximum_allowed_limit,
+                    "corporate_group" => $corporateGroup,
+                    "skipCard" => $skipCard
+                ];
+                $this->add_model->insert_promocode($ins_array);
+                Message::success(__('promo_success'));
+                $this->request->redirect("manage/promocode");
+                die();
+            } else {
+                Message::success(__('promo_already'));
+                $this->request->redirect("manage/activate_promocode");
+            }
+        }
+
+        $avail_package = $this->manage_model->avail_package();
+        if (!is_array($avail_package)) {
+            $avail_package = [];
+        }
+        $corporateModal = Model::factory('corporate');
+        $corporateGroups = $corporateModal->get_all_corporate_groups();
+        if (!is_array($corporateGroups)) {
+            $corporateGroups = [];
+        }
+        $company_id = $this->company_id;
+
+        $this->page_title          = __('activate_promocode');
+        $this->selected_page_title = __('activate_promocode');
+        $view                       = View::factory('admin/activate_promocode')
+            ->bind('avail_package', $avail_package)
+            ->bind('corporateGroups', $corporateGroups)
+            ->bind('company_id', $company_id);
+        $this->template->title      = SITENAME . " | " . __('activate_promocode');
+        $this->template->page_title = __('activate_promocode');
+        $this->template->content    = $view;
+    }
+
+    public function action_update_new_number()
+    {
+        if ($this->usertype != 'A') {
+            $this->request->redirect("admin/dashboard");
+        }
+
+        $old_number = isset($_POST['old_number']) ? trim($_POST['old_number']) : '';
+        $new_number = isset($_POST['new_number']) ? trim($_POST['new_number']) : '';
+        $old_number = preg_replace('/\s+/', '', $old_number);
+        $new_number = preg_replace('/\s+/', '', $new_number);
+        $old_country_code = isset($_POST['old_country_code']) ? trim($_POST['old_country_code']) : '+965';
+        $new_country_code = isset($_POST['new_country_code']) ? trim($_POST['new_country_code']) : '+965';
+        if ($old_country_code === '') {
+            $old_country_code = '+965';
+        }
+        if ($new_country_code === '') {
+            $new_country_code = '+965';
+        }
+        if (strpos($old_country_code, '+') !== 0) {
+            $old_country_code = '+' . ltrim($old_country_code, '+');
+        }
+        if (strpos($new_country_code, '+') !== 0) {
+            $new_country_code = '+' . ltrim($new_country_code, '+');
+        }
+        $step = '';
+        $info_message = '';
+        $new_passenger_id = isset($_POST['new_passenger_id']) ? (int)$_POST['new_passenger_id'] : 0;
+
+        if (isset($_POST['submit_update_number']) || isset($_POST['confirm_delete_new_account']) || isset($_POST['confirm_block_and_replace'])) {
+            $posted_password = isset($_POST['admin_access_password']) ? trim($_POST['admin_access_password']) : '';
+            $site_settings = $this->commonmodel->select_site_settings_old();
+            $admin_access_password = '';
+            if (isset($site_settings['passwordForAdminAccess'])) {
+                $admin_access_password = trim((string)$site_settings['passwordForAdminAccess']);
+            }
+            if ($admin_access_password === '') {
+                Message::error(__('admin_access_password_not_configured'));
+            } else if ($posted_password === '' || $posted_password !== $admin_access_password) {
+                Message::error(__('invalid_admin_access_password'));
+            } else if ($old_number == '' || $new_number == '') {
+                Message::error(__('old_and_new_number_required'));
+            } else if ($old_number == $new_number) {
+                Message::error(__('old_and_new_number_same'));
+            } else {
+                $old_passenger = $this->manage_model->findPassengerByPhone($old_number);
+                if (empty($old_passenger) || !isset($old_passenger['_id'])) {
+                    Message::error(__('old_number_not_found'));
+                } else {
+                    $old_id = (int)$old_passenger['_id'];
+                    $new_passenger = $this->manage_model->findPassengerByPhone($new_number);
+
+                    if (empty($new_passenger) || !isset($new_passenger['_id'])) {
+                        $updated = $this->manage_model->updatePassengerPhoneById($old_id, $new_number, $new_country_code);
+                        if ($updated) {
+                            Message::success(__('phone_number_updated_success'));
+                            $old_number = '';
+                            $new_number = '';
+                            $old_country_code = '+965';
+                            $new_country_code = '+965';
+                        } else {
+                            Message::error(__('phone_number_update_failed'));
+                        }
+                    } else if ((int)$new_passenger['_id'] == $old_id) {
+                        Message::error(__('old_and_new_number_same'));
+                    } else if (isset($_POST['confirm_block_and_replace'])) {
+                        if ($new_passenger_id > 0 && $new_passenger_id != (int)$new_passenger['_id']) {
+                            Message::error(__('phone_number_update_failed'));
+                        } else {
+                            $blocked = $this->manage_model->blockPassengerAndFreePhone((int)$new_passenger['_id'], $new_number);
+                            if ($blocked) {
+                                $updated = $this->manage_model->updatePassengerPhoneById($old_id, $new_number, $new_country_code);
+                                if ($updated) {
+                                    Message::success(__('blocked_and_phone_replaced_success'));
+                                    $old_number = '';
+                                    $new_number = '';
+                                    $old_country_code = '+965';
+                                    $new_country_code = '+965';
+                                } else {
+                                    Message::error(__('phone_number_update_failed'));
+                                }
+                            } else {
+                                Message::error(__('phone_number_update_failed'));
+                            }
+                        }
+                    } else if (isset($_POST['confirm_delete_new_account'])) {
+                        if ($new_passenger_id > 0 && $new_passenger_id != (int)$new_passenger['_id']) {
+                            Message::error(__('phone_number_update_failed'));
+                        } else if ($this->manage_model->passengerHasTripLogs((int)$new_passenger['_id'])) {
+                            $step = 'has_trips';
+                            $new_passenger_id = (int)$new_passenger['_id'];
+                            $info_message = str_replace('##NUMBER##', $new_number, __('unable_delete_account_has_trips'));
+                        } else {
+                            $deleted = $this->manage_model->deletePassengerById((int)$new_passenger['_id']);
+                            if ($deleted) {
+                                $updated = $this->manage_model->updatePassengerPhoneById($old_id, $new_number, $new_country_code);
+                                if ($updated) {
+                                    Message::success(__('new_account_deleted_and_phone_updated'));
+                                    $old_number = '';
+                                    $new_number = '';
+                                    $old_country_code = '+965';
+                                    $new_country_code = '+965';
+                                } else {
+                                    Message::error(__('phone_number_update_failed'));
+                                }
+                            } else {
+                                Message::error(__('phone_number_update_failed'));
+                            }
+                        }
+                    } else {
+                        $step = 'exists';
+                        $new_passenger_id = (int)$new_passenger['_id'];
+                        $info_message = str_replace('##NUMBER##', $new_number, __('new_number_already_exists'));
+                    }
+                }
+            }
+        }
+
+        $this->page_title          = __('update_new_number');
+        $this->selected_page_title = __('update_new_number');
+        $view                       = View::factory('admin/update_new_number')
+            ->bind('old_number', $old_number)
+            ->bind('new_number', $new_number)
+            ->bind('old_country_code', $old_country_code)
+            ->bind('new_country_code', $new_country_code)
+            ->bind('step', $step)
+            ->bind('info_message', $info_message)
+            ->bind('new_passenger_id', $new_passenger_id);
+        $this->template->title      = SITENAME . " | " . __('update_new_number');
+        $this->template->page_title = __('update_new_number');
+        $this->template->content    = $view;
+    }
+
+    public function action_delete_user_card()
+    {
+        if ($this->usertype != 'A') {
+            $this->request->redirect("admin/dashboard");
+        }
+
+        $phone = isset($_POST['phone']) ? trim($_POST['phone']) : '';
+        $phone = preg_replace('/\s+/', '', $phone);
+
+        if (isset($_POST['submit_delete_user_card'])) {
+            $posted_password = isset($_POST['admin_access_password']) ? trim($_POST['admin_access_password']) : '';
+            $site_settings = $this->commonmodel->select_site_settings_old();
+            $admin_access_password = '';
+            if (isset($site_settings['passwordForAdminAccess'])) {
+                $admin_access_password = trim((string)$site_settings['passwordForAdminAccess']);
+            }
+            if ($admin_access_password === '') {
+                Message::error(__('admin_access_password_not_configured'));
+            } else if ($posted_password === '' || $posted_password !== $admin_access_password) {
+                Message::error(__('invalid_admin_access_password'));
+            } else if ($phone == '') {
+                Message::error(__('passenger_phone_required'));
+            } else {
+                $passenger = $this->manage_model->findPassengerByPhone($phone);
+                if (empty($passenger) || !isset($passenger['_id'])) {
+                    Message::error(__('passenger_not_found_for_card'));
+                } else {
+                    $passenger_id = (int)$passenger['_id'];
+                    $passenger_name = isset($passenger['name']) ? $passenger['name'] : '';
+                    $cards_response = $this->manage_model->getPassengerTapCards($passenger_id, $passenger_name);
+                    if (isset($cards_response['error']) && $cards_response['error'] != '') {
+                        Message::error($cards_response['error']);
+                    } else {
+                        $cards = isset($cards_response['cards']) ? $cards_response['cards'] : [];
+                        if (empty($cards)) {
+                            Message::error(__('no_saved_card_found'));
+                        } else {
+                            $deleted_count = 0;
+                            $failed_count = 0;
+                            foreach ($cards as $card) {
+                                $card_id = isset($card['id']) ? $card['id'] : '';
+                                if ($card_id === '') {
+                                    $failed_count++;
+                                    continue;
+                                }
+                                $deleted = $this->manage_model->deletePassengerTapCard($passenger_id, $passenger_name, $card_id);
+                                if ($deleted) {
+                                    $deleted_count++;
+                                } else {
+                                    $failed_count++;
+                                }
+                            }
+                            if ($deleted_count > 0 && $failed_count == 0) {
+                                Message::success(__('card_deleted_success'));
+                                $phone = '';
+                            } else if ($deleted_count > 0) {
+                                Message::success(str_replace(array('##DELETED##', '##FAILED##'), array($deleted_count, $failed_count), __('card_deleted_partial')));
+                                $phone = '';
+                            } else {
+                                Message::error(__('card_delete_failed'));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        $this->page_title          = __('delete_user_card');
+        $this->selected_page_title = __('delete_user_card');
+        $view                       = View::factory('admin/delete_user_card')
+            ->bind('phone', $phone);
+        $this->template->title      = SITENAME . " | " . __('delete_user_card');
+        $this->template->page_title = __('delete_user_card');
+        $this->template->content    = $view;
+    }
+
     public function action_promotion_push_notification() {
 
         $count = $this->manage_model->getPromotionalPushNotificationCount();
