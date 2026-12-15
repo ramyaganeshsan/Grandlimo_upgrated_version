@@ -12,7 +12,7 @@ $new_passenger_id = isset($new_passenger_id) ? $new_passenger_id : '';
 <style type="text/css">
 .update-number-phone-wrap {
 	overflow: hidden;
-	width: 280px;
+	width: 360px;
 }
 .update-number-phone-wrap input {
 	float: left !important;
@@ -21,12 +21,12 @@ $new_passenger_id = isset($new_passenger_id) ? $new_passenger_id : '';
 	margin: 0 !important;
 }
 .update-number-phone-wrap .cc-input {
-	width: 70px !important;
+	width: 90px !important;
 	margin-right: 10px !important;
 	text-align: center;
 }
 .update-number-phone-wrap .phone-input {
-	width: 180px !important;
+	width: 240px !important;
 }
 .update-number-alert {
 	margin-top: 22px;
