@@ -3373,6 +3373,7 @@ provided by its licensed drivers who undergo rigorous training and screening to 
 "delete_this_account_info" => "Delete this ##NUMBER## account",
 "delete_account_and_update_number_info" => "We will delete this ##NUMBER## account and update the old number to this new number.",
 "admin_access_password" => "Admin access password",
+"enter_admin_access_password" => "Enter admin access password",
 "invalid_admin_access_password" => "Invalid admin access password.",
 "admin_access_password_not_configured" => "Admin access password is not configured in site settings (passwordForAdminAccess).",
 "unable_delete_account_has_trips" => "There were trip records created by this account, so unable to delete this account. You can block this user and replace the old number with the new number.",
