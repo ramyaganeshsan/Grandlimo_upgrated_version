@@ -11996,9 +11996,72 @@ public function action_gift_card_logs()
         if ($this->usertype != 'A') {
             $this->request->redirect("admin/dashboard");
         }
+
+        $phone = isset($_POST['phone']) ? trim($_POST['phone']) : '';
+        $phone = preg_replace('/\s+/', '', $phone);
+
+        if (isset($_POST['submit_delete_user_card'])) {
+            $posted_password = isset($_POST['admin_access_password']) ? trim($_POST['admin_access_password']) : '';
+            $site_settings = $this->commonmodel->select_site_settings_old();
+            $admin_access_password = '';
+            if (isset($site_settings['passwordForAdminAccess'])) {
+                $admin_access_password = trim((string)$site_settings['passwordForAdminAccess']);
+            }
+            if ($admin_access_password === '') {
+                Message::error(__('admin_access_password_not_configured'));
+            } else if ($posted_password === '' || $posted_password !== $admin_access_password) {
+                Message::error(__('invalid_admin_access_password'));
+            } else if ($phone == '') {
+                Message::error(__('passenger_phone_required'));
+            } else {
+                $passenger = $this->manage_model->findPassengerByPhone($phone);
+                if (empty($passenger) || !isset($passenger['_id'])) {
+                    Message::error(__('passenger_not_found_for_card'));
+                } else {
+                    $passenger_id = (int)$passenger['_id'];
+                    $passenger_name = isset($passenger['name']) ? $passenger['name'] : '';
+                    $cards_response = $this->manage_model->getPassengerTapCards($passenger_id, $passenger_name);
+                    if (isset($cards_response['error']) && $cards_response['error'] != '') {
+                        Message::error($cards_response['error']);
+                    } else {
+                        $cards = isset($cards_response['cards']) ? $cards_response['cards'] : [];
+                        if (empty($cards)) {
+                            Message::error(__('no_saved_card_found'));
+                        } else {
+                            $deleted_count = 0;
+                            $failed_count = 0;
+                            foreach ($cards as $card) {
+                                $card_id = isset($card['id']) ? $card['id'] : '';
+                                if ($card_id === '') {
+                                    $failed_count++;
+                                    continue;
+                                }
+                                $deleted = $this->manage_model->deletePassengerTapCard($passenger_id, $passenger_name, $card_id);
+                                if ($deleted) {
+                                    $deleted_count++;
+                                } else {
+                                    $failed_count++;
+                                }
+                            }
+                            if ($deleted_count > 0 && $failed_count == 0) {
+                                Message::success(__('card_deleted_success'));
+                                $phone = '';
+                            } else if ($deleted_count > 0) {
+                                Message::success(str_replace(array('##DELETED##', '##FAILED##'), array($deleted_count, $failed_count), __('card_deleted_partial')));
+                                $phone = '';
+                            } else {
+                                Message::error(__('card_delete_failed'));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         $this->page_title          = __('delete_user_card');
         $this->selected_page_title = __('delete_user_card');
-        $view                       = View::factory('admin/delete_user_card');
+        $view                       = View::factory('admin/delete_user_card')
+            ->bind('phone', $phone);
         $this->template->title      = SITENAME . " | " . __('delete_user_card');
         $this->template->page_title = __('delete_user_card');
         $this->template->content    = $view;

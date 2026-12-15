@@ -3382,4 +3382,13 @@ provided by its licensed drivers who undergo rigorous training and screening to 
 "phone_number_update_failed" => "Failed to update passenger phone number.",
 "new_account_deleted_and_phone_updated" => "New number account deleted and old passenger number updated successfully.",
 "blocked_and_phone_replaced_success" => "New number account blocked and old passenger number updated successfully.",
+"passenger_phone" => "Passenger phone number",
+"passenger_phone_required" => "Passenger phone number is required.",
+"passenger_not_found_for_card" => "Passenger was not found for this phone number.",
+"no_saved_card_found" => "No saved card found for this passenger.",
+"card_deleted_success" => "Passenger card deleted successfully.",
+"card_deleted_partial" => "##DELETED## card(s) deleted. ##FAILED## card(s) could not be deleted.",
+"card_delete_failed" => "Failed to delete the passenger card.",
+"card_api_connect_failed" => "Failed to connect to the card API.",
+"card_api_auth_failed" => "Card API authorization failed.",
 ]; 
